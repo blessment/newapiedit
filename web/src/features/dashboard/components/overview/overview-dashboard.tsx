@@ -47,6 +47,7 @@ import {
   CardStaggerItem,
 } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import { fetchTokenKey, getApiKeys } from '@/features/keys/api'
 import type { ApiKey } from '@/features/keys/types'
@@ -684,10 +685,17 @@ export function OverviewDashboard() {
                               <ChevronUp data-icon='inline-start' />
                               {t('Hide setup guide')}
                             </Button>
-                            <Button size='sm' render={<Link to='/keys' />}>
-                              <KeyRound data-icon='inline-start' />
-                              {t('Create API Key')}
-                            </Button>
+                            <GlassButton
+                              asChild
+                              material='tinted'
+                              size='sm'
+                              className='bg-primary text-primary-foreground border-primary/40'
+                            >
+                              <Link to='/keys'>
+                                <KeyRound data-icon='inline-start' />
+                                {t('Create API Key')}
+                              </Link>
+                            </GlassButton>
                           </div>
                         </div>
 

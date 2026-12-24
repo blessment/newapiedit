@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { useStatus } from '@/hooks/use-status'
 
 interface HeroProps {
@@ -85,15 +86,17 @@ export function Hero(props: HeroProps) {
           className='landing-animate-fade-up mt-8 flex flex-wrap items-center justify-center gap-2.5 opacity-0'
           style={{ animationDelay: '180ms' }}
         >
-          <Button
-            className='group h-10 gap-1.5 rounded-lg px-4 text-[13px] font-medium'
-            render={
-              <Link to={props.isAuthenticated ? '/dashboard' : '/sign-up'} />
-            }
+          <GlassButton
+            asChild
+            material='tinted'
+            size='md'
+            className='group bg-primary text-primary-foreground border-primary/40 shadow-none'
           >
-            {props.isAuthenticated ? t('Go to Dashboard') : t('Get Started')}
-            <ArrowRight className='size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
-          </Button>
+            <Link to={props.isAuthenticated ? '/dashboard' : '/sign-up'}>
+              {props.isAuthenticated ? t('Go to Dashboard') : t('Get Started')}
+              <ArrowRight className='size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
+            </Link>
+          </GlassButton>
           <Button
             variant='outline'
             className='h-10 gap-2 rounded-lg px-4 text-[13px] font-medium'

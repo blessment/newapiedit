@@ -27,6 +27,7 @@ import type { z } from 'zod'
 
 import { Dialog } from '@/components/dialog'
 import { PasswordInput } from '@/components/password-input'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { Turnstile } from '@/components/turnstile'
 import { Button } from '@/components/ui/button'
 import {
@@ -396,14 +397,16 @@ export function UserAuthForm({
             />
 
             {/* Submit Button */}
-            <Button
+            <GlassButton
               type='submit'
-              className='mt-2 h-9 w-full justify-center gap-2'
+              material='tinted'
+              size='lg'
+              className='bg-primary text-primary-foreground border-primary/40 mt-2 h-9 w-full justify-center gap-2'
               disabled={isLoading}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
               {t('Sign in')}
-            </Button>
+            </GlassButton>
 
             {/* Turnstile */}
             {isTurnstileEnabled && (

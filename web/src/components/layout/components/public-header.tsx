@@ -191,7 +191,7 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   return (
     <>
-      <header className='bg-background/85 fixed inset-x-0 top-0 z-50 border-b border-border backdrop-blur-md'>
+      <header className='lg-header bg-background/85 fixed inset-x-0 top-0 z-50 border-b border-border backdrop-blur-md'>
         <div className='mx-auto max-w-7xl px-4 md:px-6'>
           <nav className='flex h-14 items-center justify-between gap-2'>
             {/* Logo */}

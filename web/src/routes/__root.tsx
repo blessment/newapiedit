@@ -27,6 +27,8 @@ import {
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
+import { LiquidBackdrop } from '@/components/liquid-backdrop'
+import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
@@ -93,17 +95,20 @@ function RootComponent() {
   )
 
   return (
-    <ThemeCustomizationProvider>
-      <NavigationProgress />
-      <Outlet />
-      <Toaster closeButton duration={5000} position='top-center' richColors />
-      {import.meta.env.MODE === 'development' && (
-        <>
-          <ReactQueryDevtools buttonPosition='bottom-left' />
-          <TanStackRouterDevtools position='bottom-right' />
-        </>
-      )}
-    </ThemeCustomizationProvider>
+    <GlassSurfaceProvider surface='hybrid'>
+      <ThemeCustomizationProvider>
+        <LiquidBackdrop />
+        <NavigationProgress />
+        <Outlet />
+        <Toaster closeButton duration={5000} position='top-center' richColors />
+        {import.meta.env.MODE === 'development' && (
+          <>
+            <ReactQueryDevtools buttonPosition='bottom-left' />
+            <TanStackRouterDevtools position='bottom-right' />
+          </>
+        )}
+      </ThemeCustomizationProvider>
+    </GlassSurfaceProvider>
   )
 }
 

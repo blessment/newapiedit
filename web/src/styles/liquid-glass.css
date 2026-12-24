@@ -1,0 +1,676 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+
+/* ==========================================================================
+   Liquid Glass theme
+   --------------------------------------------------------------------------
+   A translucent, Apple-style liquid-glass layer that sits on top of the
+   existing token system. Rules live outside Tailwind's `@layer utilities`
+   so they win over the per-component utilities (bg-card, border-border ...)
+   without having to touch every primitive.
+
+   1. ambient backdrop (the colour that the glass refracts)
+   2. glass tokens (light / dark)
+   3. structural shells (sidebar, headers, page background)
+   4. cards + floating panels (dialog, popover, menu, select...)
+   5. form controls (input, textarea, select trigger, switch)
+   6. tabs + navigation pills
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Ambient backdrop
+   -------------------------------------------------------------------------- */
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+.lg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* The page canvas itself: a faint vertical wash so the blobs never sit on
+     a flat white surface. */
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      rgb(255 255 255 / 0.55) 0%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, oklch(0.985 0.004 265) 0%, oklch(0.972 0.01 277) 100%);
+}
+
+.dark .lg-ambient {
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      rgb(120 130 255 / 0.07) 0%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, oklch(0.145 0.004 265) 0%, oklch(0.155 0.012 277) 100%);
+}
+
+.lg-ambient__blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.78;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.lg-ambient__blob--indigo {
+  top: -18vmax;
+  left: -12vmax;
+  width: 60vmax;
+  height: 60vmax;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgb(99 102 241 / 0.92) 0%,
+    rgb(99 102 241 / 0) 68%
+  );
+  animation: lg-drift-a 28s ease-in-out infinite alternate;
+}
+
+.lg-ambient__blob--cyan {
+  top: -14vmax;
+  right: -14vmax;
+  width: 54vmax;
+  height: 54vmax;
+  background: radial-gradient(
+    circle at 40% 40%,
+    rgb(56 189 248 / 0.82) 0%,
+    rgb(56 189 248 / 0) 68%
+  );
+  animation: lg-drift-b 34s ease-in-out infinite alternate;
+}
+
+.lg-ambient__blob--rose {
+  bottom: -22vmax;
+  left: 4vmax;
+  width: 54vmax;
+  height: 54vmax;
+  background: radial-gradient(
+    circle at 45% 45%,
+    rgb(244 114 182 / 0.68) 0%,
+    rgb(244 114 182 / 0) 68%
+  );
+  animation: lg-drift-c 30s ease-in-out infinite alternate;
+}
+
+.lg-ambient__blob--amber {
+  right: 2vmax;
+  bottom: -18vmax;
+  width: 44vmax;
+  height: 44vmax;
+  background: radial-gradient(
+    circle at 45% 45%,
+    rgb(251 191 36 / 0.58) 0%,
+    rgb(251 191 36 / 0) 68%
+  );
+  animation: lg-drift-d 38s ease-in-out infinite alternate;
+}
+
+.dark .lg-ambient__blob {
+  opacity: 0.55;
+}
+
+@keyframes lg-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4vmax, 3vmax, 0) scale(1.08);
+  }
+}
+@keyframes lg-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-4vmax, 4vmax, 0) scale(1.12);
+  }
+}
+@keyframes lg-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3vmax, -3vmax, 0) scale(1.06);
+  }
+}
+@keyframes lg-drift-d {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-3vmax, -2vmax, 0) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-ambient__blob {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Glass tokens
+   -------------------------------------------------------------------------- */
+
+:root {
+  --lg-blur: 24px;
+  --lg-sat: 180%;
+
+  /* Card / panel gradients */
+  --lg-card-1: rgb(255 255 255 / 0.74);
+  --lg-card-2: rgb(255 255 255 / 0.46);
+  --lg-panel-1: rgb(255 255 255 / 0.9);
+  --lg-panel-2: rgb(255 255 255 / 0.78);
+
+  /* Rims + highlights */
+  --lg-rim: rgb(255 255 255 / 0.82);
+  --lg-rim-soft: rgb(255 255 255 / 0.55);
+  --lg-highlight: rgb(255 255 255 / 0.92);
+  --lg-highlight-faint: rgb(255 255 255 / 0.35);
+  --lg-edge: rgb(15 23 42 / 0.06);
+
+  /* Shadows */
+  --lg-shadow:
+    0 1px 2px rgb(16 24 64 / 0.05), 0 16px 40px -20px rgb(31 41 95 / 0.3);
+  --lg-shadow-hover:
+    0 2px 4px rgb(16 24 64 / 0.06), 0 22px 48px -20px rgb(31 41 95 / 0.36);
+  --lg-panel-shadow:
+    0 1px 2px rgb(16 24 64 / 0.06),
+    0 30px 80px -28px rgb(20 30 80 / 0.42),
+    0 4px 14px rgb(20 30 80 / 0.08);
+
+  /* Form controls */
+  --lg-field-1: rgb(255 255 255 / 0.66);
+  --lg-field-2: rgb(255 255 255 / 0.4);
+}
+
+.dark {
+  --lg-card-1: rgb(38 42 62 / 0.62);
+  --lg-card-2: rgb(24 27 42 / 0.46);
+  --lg-panel-1: rgb(36 40 60 / 0.9);
+  --lg-panel-2: rgb(24 27 42 / 0.82);
+
+  --lg-rim: rgb(255 255 255 / 0.16);
+  --lg-rim-soft: rgb(255 255 255 / 0.1);
+  --lg-highlight: rgb(255 255 255 / 0.16);
+  --lg-highlight-faint: rgb(255 255 255 / 0.05);
+  --lg-edge: rgb(0 0 0 / 0.4);
+
+  --lg-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.55);
+  --lg-shadow-hover:
+    0 2px 4px rgb(0 0 0 / 0.35), 0 22px 48px -20px rgb(0 0 0 / 0.6);
+  --lg-panel-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 30px 80px -28px rgb(0 0 0 / 0.7),
+    0 4px 14px rgb(0 0 0 / 0.35);
+
+  --lg-field-1: rgb(255 255 255 / 0.08);
+  --lg-field-2: rgb(255 255 255 / 0.04);
+}
+
+/* --------------------------------------------------------------------------
+   3. Structural shells
+   -------------------------------------------------------------------------- */
+
+[data-slot='sidebar-inner'] {
+  background: linear-gradient(180deg, var(--lg-card-1), var(--lg-card-2));
+  backdrop-filter: blur(26px) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(26px) saturate(var(--lg-sat));
+  border-right: 1px solid var(--lg-rim-soft);
+  box-shadow: inset -1px 0 0 0 rgb(255 255 255 / 0.35);
+}
+
+.dark [data-slot='sidebar-inner'] {
+  box-shadow: inset -1px 0 0 0 rgb(255 255 255 / 0.06);
+}
+
+[data-slot='sidebar-inset'] {
+  background: transparent;
+}
+
+/* Floating sidebar variant already draws its own ring; make it glass too. */
+[data-slot='sidebar-inner']:where([data-variant='floating'] *) {
+  border-radius: 0.9rem;
+}
+
+[data-slot='sidebar-menu-button'] {
+  border-radius: 0.65rem;
+}
+
+[data-slot='sidebar-menu-button'][data-active] {
+  background: linear-gradient(
+    180deg,
+    var(--lg-highlight),
+    var(--lg-highlight-faint)
+  );
+  box-shadow:
+    inset 0 1px 0 0 var(--lg-highlight),
+    0 1px 3px rgb(31 41 95 / 0.12),
+    0 0 0 1px var(--lg-rim-soft);
+}
+
+.dark [data-slot='sidebar-menu-button'][data-active] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.12),
+    0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+[data-slot='sidebar-menu-button'][data-active]::before {
+  display: none;
+}
+
+/* App header — floating glass command bar */
+header[data-slot] {
+  background: linear-gradient(180deg, var(--lg-card-1), var(--lg-card-2));
+  backdrop-filter: blur(22px) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(22px) saturate(var(--lg-sat));
+  border-bottom: 1px solid var(--lg-rim-soft);
+  box-shadow: inset 0 -1px 0 0 var(--lg-highlight-faint);
+}
+
+/* Public header */
+header.lg-header {
+  background: linear-gradient(180deg, var(--lg-card-1), var(--lg-card-2));
+  backdrop-filter: blur(22px) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(22px) saturate(var(--lg-sat));
+  border-bottom: 1px solid var(--lg-rim-soft);
+  box-shadow: inset 0 -1px 0 0 var(--lg-highlight-faint);
+}
+
+/* The public page root used to paint an opaque bg-background over the
+   ambient layer. */
+.lg-page {
+  background: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Cards + floating panels
+   -------------------------------------------------------------------------- */
+
+.bg-card {
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+}
+
+[data-slot='card'] {
+  background: linear-gradient(180deg, var(--lg-card-1), var(--lg-card-2));
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 0 var(--lg-highlight),
+    inset 0 -1px 0 0 var(--lg-highlight-faint),
+    0 0 0 1px var(--lg-edge),
+    var(--lg-shadow);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border-radius: 1.15rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (min-width: 641px) {
+    [data-slot='card']:not([data-card-hover='false']):hover {
+      box-shadow:
+        inset 0 1px 0 0 var(--lg-highlight),
+        inset 0 -1px 0 0 var(--lg-highlight-faint),
+        0 0 0 1px var(--lg-edge),
+        var(--lg-shadow-hover);
+    }
+  }
+}
+
+/* Dialog / sheet / drawer / alert-dialog surfaces */
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='drawer-content'] {
+  background: linear-gradient(180deg, var(--lg-panel-1), var(--lg-panel-2));
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 0 var(--lg-highlight),
+    0 0 0 1px var(--lg-edge),
+    var(--lg-panel-shadow);
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+}
+
+/* Popover / menu / select / combobox surfaces */
+[data-slot='popover-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-sub-content'],
+[data-slot='select-content'],
+[data-slot='combobox-content'],
+[data-slot='context-menu-content'],
+[data-slot='context-menu-sub-content'],
+[data-slot='menubar-content'],
+[data-slot='menubar-sub-content'],
+[data-slot='hover-card-content'] {
+  background: linear-gradient(180deg, var(--lg-panel-1), var(--lg-panel-2));
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 0 var(--lg-highlight),
+    0 0 0 1px var(--lg-edge),
+    var(--lg-panel-shadow);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+}
+
+/* Backdrops: softly dim + fog so the glass panel feels suspended. */
+[data-slot='dialog-overlay'],
+[data-slot='alert-dialog-overlay'],
+[data-slot='sheet-overlay'],
+[data-slot='drawer-overlay'] {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Menus read better with a slightly rounder highlight pill */
+[data-slot='dropdown-menu-item'],
+[data-slot='select-item'],
+[data-slot='combobox-item'],
+[data-slot='context-menu-item'] {
+  border-radius: 0.55rem;
+}
+
+[data-slot='separator'] {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--lg-rim-soft) 20%,
+    var(--lg-rim-soft) 80%,
+    transparent
+  );
+}
+
+/* --------------------------------------------------------------------------
+   5. Form controls
+   -------------------------------------------------------------------------- */
+
+[data-slot='input'],
+[data-slot='textarea'],
+[data-slot='select-trigger'],
+[data-slot='combobox-trigger'],
+[data-slot='input-otp-slot'] {
+  background: linear-gradient(180deg, var(--lg-field-1), var(--lg-field-2));
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 2px rgb(15 23 42 / 0.06),
+    inset 0 0 0 0.5px var(--lg-rim-soft),
+    0 1px 0 rgb(255 255 255 / 0.5);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+.dark [data-slot='input'],
+.dark [data-slot='textarea'],
+.dark [data-slot='select-trigger'],
+.dark [data-slot='combobox-trigger'],
+.dark [data-slot='input-otp-slot'] {
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.25),
+    0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+[data-slot='input'],
+[data-slot='select-trigger'] {
+  border-radius: 0.75rem;
+}
+
+[data-slot='textarea'] {
+  border-radius: 0.9rem;
+}
+
+[data-slot='input-group'] {
+  background: linear-gradient(180deg, var(--lg-field-1), var(--lg-field-2));
+  border: 1px solid var(--lg-rim);
+  border-radius: 0.9rem;
+  box-shadow:
+    inset 0 1px 2px rgb(15 23 42 / 0.06),
+    0 1px 0 rgb(255 255 255 / 0.5);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+[data-slot='input-group'] [data-slot='input'],
+[data-slot='input-group'] [data-slot='input-group-control'] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Switch — glass track + glossy thumb */
+[data-slot='switch'] {
+  background: linear-gradient(180deg, var(--lg-field-1), var(--lg-field-2));
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 2px rgb(15 23 42 / 0.14),
+    inset 0 0 0 0.5px var(--lg-rim-soft);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+}
+
+[data-slot='switch'][data-checked] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--primary) 78%, white) 0%,
+    var(--primary) 100%
+  );
+  border-color: color-mix(in oklab, var(--primary) 60%, white 25%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 4px 12px -4px color-mix(in oklab, var(--primary) 65%, transparent);
+}
+
+[data-slot='switch-thumb'] {
+  background: linear-gradient(180deg, #ffffff 0%, rgb(255 255 255 / 0.82) 100%);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+
+/* --------------------------------------------------------------------------
+   6. Buttons, tabs, pills
+   -------------------------------------------------------------------------- */
+
+[data-slot='button'] {
+  border-radius: 999px;
+}
+
+[data-slot='button-group'] [data-slot='button'] {
+  border-radius: 0.7rem;
+}
+
+/* Primary: tinted liquid glass pill */
+[data-slot='button'][data-variant='default'] {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0) 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--primary) 82%, white) 0%,
+      var(--primary) 100%
+    );
+  color: var(--primary-foreground);
+  border: 1px solid color-mix(in oklab, var(--primary) 65%, white 30%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.38),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 1px 2px rgb(16 24 64 / 0.18),
+    0 10px 22px -10px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+[data-slot='button'][data-variant='default']:hover {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.36) 0%, rgb(255 255 255 / 0) 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--primary) 76%, white) 0%,
+      color-mix(in oklab, var(--primary) 92%, white) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(16 24 64 / 0.18),
+    0 14px 28px -12px color-mix(in oklab, var(--primary) 78%, transparent);
+}
+
+/* Outline: clear glass pill */
+[data-slot='button'][data-variant='outline'] {
+  background: linear-gradient(180deg, var(--lg-field-1), var(--lg-field-2));
+  color: var(--foreground);
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    0 0 0 1px var(--lg-edge),
+    0 1px 2px rgb(16 24 64 / 0.06),
+    0 8px 18px -12px rgb(31 41 95 / 0.35);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+}
+
+[data-slot='button'][data-variant='outline']:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--lg-field-1) 80%, white) 0%,
+    var(--lg-field-2) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 0 0 1px var(--lg-edge),
+    0 10px 22px -12px rgb(31 41 95 / 0.4);
+}
+
+.dark [data-slot='button'][data-variant='outline'] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0 0 1px var(--lg-edge),
+    0 8px 18px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Secondary: frosted neutral glass pill */
+[data-slot='button'][data-variant='secondary'] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--secondary) 72%, white 28%) 0%,
+    var(--secondary) 100%
+  );
+  color: var(--secondary-foreground);
+  border: 1px solid var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 1px 2px rgb(16 24 64 / 0.06);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+[data-slot='button'][data-variant='secondary']:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--secondary) 62%, white 38%) 0%,
+    color-mix(in oklab, var(--secondary) 92%, white) 100%
+  );
+}
+
+/* Ghost: only a soft glass halo on hover */
+[data-slot='button'][data-variant='ghost']:hover {
+  background: linear-gradient(
+    180deg,
+    var(--lg-highlight),
+    var(--lg-highlight-faint)
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Destructive: red tinted glass pill */
+[data-slot='button'][data-variant='destructive'] {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0) 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--destructive) 84%, white) 0%,
+      var(--destructive) 100%
+    );
+  color: var(--destructive-foreground);
+  border: 1px solid color-mix(in oklab, var(--destructive) 65%, white 28%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 10px 22px -10px color-mix(in oklab, var(--destructive) 65%, transparent);
+}
+
+[data-slot='button'][data-variant='destructive']:hover {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--destructive) 78%, white) 0%,
+      color-mix(in oklab, var(--destructive) 92%, white) 100%
+    );
+}
+
+/* Tabs — glass track + glossy active lens */
+[data-slot='tabs-list'][data-variant='default'] {
+  background: linear-gradient(180deg, var(--lg-field-1), var(--lg-field-2));
+  border: 1px solid var(--lg-rim);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 0 0 1px var(--lg-edge),
+    0 1px 2px rgb(16 24 64 / 0.05);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+[data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'] {
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+[data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'][data-active] {
+  background: linear-gradient(180deg, #ffffff 0%, rgb(255 255 255 / 0.76) 100%);
+  color: var(--foreground);
+  border-color: var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 2px 8px rgb(31 41 95 / 0.16);
+}
+
+.dark [data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'][data-active] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08));
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* Badges read as little glass pills */
+[data-slot='badge'] {
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+}
